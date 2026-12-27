@@ -33,14 +33,16 @@ export function defaultCountry(): string {
   return region && /^[A-Za-z]{2}$/.test(region) ? region.toUpperCase() : 'US';
 }
 
-let transport: 'fetch' | 'jsonp' = 'fetch';
+/** Apple refuses normal requests from a page opened as a file, but still answers JSONP. */
+let transport: 'fetch' | 'jsonp' = globalThis.location?.protocol === 'file:' ? 'jsonp' : 'fetch';
 let jsonpCounter = 0;
 /** After Apple refuses a search twice in a row, don't try again before this time. */
 let searchPausedUntil = 0;
 
 function jsonp<T>(url: string, timeoutMs = 12000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const name = `__tuneGuessJsonp${Date.now()}_${jsonpCounter++}`;
+    // Letters and digits only: the charts refuse names with an underscore.
+    const name = `tuneGuess${Date.now()}x${jsonpCounter++}`;
     const script = document.createElement('script');
     const w = window as unknown as Record<string, unknown>;
     const cleanup = () => {
@@ -60,7 +62,7 @@ function jsonp<T>(url: string, timeoutMs = 12000): Promise<T> {
       cleanup();
       reject(new Error('The iTunes music catalog did not answer in time.'));
     }, timeoutMs);
-    script.src = `${url}&callback=${name}`;
+    script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${name}`;
     document.head.append(script);
   });
 }
@@ -165,9 +167,12 @@ interface ChartEntry {
 
 /** The 100 best-selling songs in a country right now. */
 export async function chartSongs(country: string): Promise<Track[]> {
-  const res = await fetch(`https://itunes.apple.com/${country.toLowerCase()}/rss/topsongs/limit=100/json`);
-  if (!res.ok) throw new Error(`Charts not available (${res.status})`);
-  const entries: ChartEntry[] = (await res.json()).feed?.entry ?? [];
+  const url = `https://itunes.apple.com/${country.toLowerCase()}/rss/topsongs/limit=100/json`;
+  // Apple's cache sometimes leaves out the header that lets browsers read the answer: then use JSONP.
+  const res = transport === 'fetch' ? await fetch(url).catch(() => null) : null;
+  if (res && !res.ok) throw new Error(`Charts not available (${res.status})`);
+  const chart: { feed?: { entry?: ChartEntry[] } } = res ? await res.json() : await jsonp(url);
+  const entries = chart.feed?.entry ?? [];
   const out: Track[] = [];
   for (const e of entries) {
     const previewUrl = [e.link].flat().find((l) => l.attributes.rel === 'enclosure')?.attributes.href;

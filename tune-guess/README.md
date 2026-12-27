@@ -91,6 +91,7 @@ You can also install it like a desktop app: in Chrome or Edge, click the install
 npm run dev      # dev server with hot reload
 npm test         # unit tests (answer matching, scoring, song picking, daily challenge)
 npm run build    # type-check and build into dist/
+npm run build:file  # the whole game as one file: dist-file/TuneGuess.html (no Spotify or Apple Music login)
 ```
 
 Built with React and Vite. There's no server: logins use OAuth PKCE (Spotify) and MusicKit (Apple) directly from the browser, and everything is saved in the browser's localStorage. The code layout:

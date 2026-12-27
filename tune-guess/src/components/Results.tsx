@@ -134,8 +134,9 @@ function DailyShare({ day, results }: { day: string; results: RoundResult[] }) {
     return () => clearInterval(timer);
   }, []);
 
-  const local = /^(localhost|127\.)/.test(window.location.hostname);
-  const text = shareText(day, results, local ? undefined : window.location.origin + window.location.pathname);
+  // Only share a link that works for others, never a path on this computer.
+  const online = window.location.protocol === 'https:';
+  const text = shareText(day, results, online ? window.location.origin + window.location.pathname : undefined);
   async function share() {
     // Phones get their share sheet; elsewhere the text is copied.
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
