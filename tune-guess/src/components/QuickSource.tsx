@@ -40,8 +40,10 @@ export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: 
       setBusy(label);
       try {
         all.push(...(await fn()));
+        return true;
       } catch {
         failures++;
+        return false;
       }
     };
     // Artists we have an id for are loaded together in small groups; the rest one by one.
@@ -55,8 +57,7 @@ export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: 
     }
     for (const c of CHARTS) {
       if (!charts.has(c.country)) continue;
-      await attempt(`Loading the ${c.name} charts…`, () => chartSongs(c.country));
-      names.push(`${c.name} charts`);
+      if (await attempt(`Loading the ${c.name} charts…`, () => chartSongs(c.country))) names.push(`${c.name} charts`);
     }
     if (term.trim()) {
       setBusy(`Searching "${term.trim()}"…`);

@@ -1,4 +1,5 @@
 node_modules
 dist
+dist-file
 *.p8
 .env.local

@@ -7,6 +7,7 @@ import * as spotify from './lib/spotify';
 import { AppleMusicEngine } from './lib/appleMusic';
 import { recordSong } from './lib/stats';
 import { loadPlayers, loadSettings, savePlayers, saveSettings } from './lib/storage';
+import { BackButton } from './components/ui';
 import { Home } from './components/Home';
 import { SpotifySource } from './components/SpotifySource';
 import { AppleSource } from './components/AppleSource';
@@ -16,6 +17,9 @@ import { Game } from './components/Game';
 import { Blink } from './components/Blink';
 import { Daily } from './components/Daily';
 import { Results } from './components/Results';
+
+/** Opened from the disk (dist-file/TuneGuess.html): there is no web address to log in from. */
+const IS_FILE = window.location.protocol === 'file:';
 
 type Screen =
   | { name: 'home' }
@@ -141,7 +145,20 @@ export default function App() {
         />
       )}
 
-      {screen.name === 'source' && screen.kind === 'spotify' && (
+      {screen.name === 'source' && screen.kind !== 'quick' && IS_FILE && (
+        <div className="screen">
+          <BackButton onClick={() => setScreen({ name: 'home' })} />
+          <h1 className="screen-title">Only on the website</h1>
+          <p className="lead">
+            You opened TuneGuess as a file. Spotify and Apple Music only allow logins from a real web address, so this
+            needs the online version. The daily challenge and Quick play work here.
+          </p>
+          <button className="btn btn--primary" onClick={() => setScreen({ name: 'source', kind: 'quick' })}>
+            ⚡ Quick play
+          </button>
+        </div>
+      )}
+      {screen.name === 'source' && screen.kind === 'spotify' && !IS_FILE && (
         <SpotifySource
           initialError={spotifyError}
           onBack={() => {
@@ -151,7 +168,7 @@ export default function App() {
           onReady={onMusicReady}
         />
       )}
-      {screen.name === 'source' && screen.kind === 'apple' && (
+      {screen.name === 'source' && screen.kind === 'apple' && !IS_FILE && (
         <AppleSource onBack={() => setScreen({ name: 'home' })} onReady={onMusicReady} />
       )}
       {screen.name === 'source' && screen.kind === 'quick' && (
