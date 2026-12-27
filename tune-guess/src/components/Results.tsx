@@ -1,5 +1,7 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { GameSettings, Player, RoundResult } from '../types';
+import { marksToEmoji, shareText } from '../lib/blink';
+import { currentDailyStreak, loadStats } from '../lib/stats';
 import { Cover } from './ui';
 
 export function Results({
@@ -7,6 +9,7 @@ export function Results({
   scores,
   results,
   mode,
+  daily,
   onPlayAgain,
   onChangeMusic,
 }: {
@@ -14,6 +17,8 @@ export function Results({
   scores: Record<string, number>;
   results: RoundResult[];
   mode: GameSettings['mode'];
+  /** Day of the daily challenge, e.g. "2026-12-27". */
+  daily?: string;
   onPlayAgain: () => void;
   onChangeMusic: () => void;
 }) {
@@ -36,12 +41,18 @@ export function Results({
 
   return (
     <div className="screen results">
-      <div className="confetti" aria-hidden>
-        {Array.from({ length: 24 }, (_, i) => (
-          <i key={i} style={{ '--i': i } as CSSProperties} />
-        ))}
-      </div>
-      <h1 className="screen-title center">🏆 {headline}</h1>
+      {best > 0 && (
+        <div className="confetti" aria-hidden>
+          {Array.from({ length: 24 }, (_, i) => (
+            <i key={i} style={{ '--i': i } as CSSProperties} />
+          ))}
+        </div>
+      )}
+      <h1 className="screen-title center">
+        {best > 0 ? '🏆' : '😅'} {headline}
+      </h1>
+
+      {daily && <DailyShare day={daily} results={results} />}
 
       <ol className="ranking">
         {ranked.map((p) => {
@@ -63,12 +74,14 @@ export function Results({
 
       <div className="row center">
         <button className="btn btn--primary btn--big" onClick={onPlayAgain}>
-          ↻ Play again
+          {daily ? '⚡ Keep playing' : '↻ Play again'}
         </button>
         <button className="btn btn--big" onClick={onChangeMusic}>
-          🎵 Other music
+          {daily ? '🏠 Home' : '🎵 Other music'}
         </button>
       </div>
+
+      {mode === 'blink' && players.length === 1 && <MyStats />}
 
       <h2 className="section-title">Songs in this game</h2>
       <ul className="played">
@@ -86,6 +99,12 @@ export function Results({
                   {r.track.artist}
                   {r.track.year ? ` · ${r.track.year}` : ''}
                 </small>
+                {r.marks && (
+                  <span className="played__marks" title={`${r.hints ?? 0} hints used`}>
+                    {marksToEmoji(r.marks)}
+                    {'💡'.repeat(r.hints ?? 0)}
+                  </span>
+                )}
               </div>
               <div className="played__result">
                 {mode === 'party'
@@ -104,5 +123,68 @@ export function Results({
         })}
       </ul>
     </div>
+  );
+}
+
+function DailyShare({ day, results }: { day: string; results: RoundResult[] }) {
+  const [copied, setCopied] = useState(false);
+  const [left, setLeft] = useState(untilTomorrow);
+  useEffect(() => {
+    const timer = setInterval(() => setLeft(untilTomorrow()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const local = /^(localhost|127\.)/.test(window.location.hostname);
+  const text = shareText(day, results, local ? undefined : window.location.origin + window.location.pathname);
+  async function share() {
+    // Phones get their share sheet; elsewhere the text is copied.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ text }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+  return (
+    <section className="card center share">
+      <pre>{text}</pre>
+      <button className="btn btn--primary" onClick={share}>
+        {copied ? 'Copied! Paste it in a chat' : '📤 Share result (no spoilers)'}
+      </button>
+      <small className="muted">Next challenge in {left}</small>
+    </section>
+  );
+}
+
+function untilTomorrow(): string {
+  const now = new Date();
+  const s = Math.max(0, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+
+function MyStats() {
+  const [s] = useState(loadStats);
+  if (!s.songs) return null;
+  const max = Math.max(...s.byTry, 1);
+  return (
+    <section className="card stats">
+      <div className="stats__row">
+        <span><b>{s.songs}</b> songs</span>
+        <span><b>{Math.round((100 * s.solved) / s.songs)}%</b> guessed</span>
+        <span><b>{s.streak}</b> in a row</span>
+        <span><b>{s.bestStreak}</b> best run</span>
+        <span><b>🔥 {currentDailyStreak(s)}</b> daily streak</span>
+      </div>
+      <small className="muted">Guessed on try…</small>
+      {s.byTry.map((n, i) => (
+        <div className="stats__bar" key={i}>
+          <span>{i + 1}</span>
+          <i style={{ width: `${(100 * n) / max}%` }} />
+          <b>{n}</b>
+        </div>
+      ))}
+    </section>
   );
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { MusicSelection, Track } from '../types';
-import { PACKS } from '../lib/packs';
-import { searchSongs, songsByArtist } from '../lib/itunes';
+import { CHARTS, PACKS } from '../lib/packs';
+import { chartSongs, knownArtistId, searchSongs, songsByArtist, songsByArtistIds } from '../lib/itunes';
 import { dedupeTracks } from '../lib/game';
 import { BackButton, ErrorBox, PickRow, Spinner } from './ui';
 
 export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: (s: MusicSelection) => void }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(['pop']));
+  const [charts, setCharts] = useState<Set<string>>(new Set());
   const [artists, setArtists] = useState('');
   const [term, setTerm] = useState('');
   const [error, setError] = useState('');
@@ -16,7 +17,7 @@ export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: 
     .split(/[,;\n]/)
     .map((a) => a.trim())
     .filter(Boolean);
-  const canGo = picked.size > 0 || customArtists.length > 0 || term.trim().length > 1;
+  const canGo = picked.size > 0 || charts.size > 0 || customArtists.length > 0 || term.trim().length > 1;
 
   async function load() {
     setError('');
@@ -35,13 +36,27 @@ export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: 
     const list = [...artistList];
     // Fewer songs per artist when many artists are mixed, so loading stays quick.
     const perArtist = list.length > 20 ? 8 : list.length > 10 ? 10 : 15;
-    for (let i = 0; i < list.length; i++) {
-      setBusy(`Finding songs… ${i + 1}/${list.length} (${list[i]})`);
+    const attempt = async (label: string, fn: () => Promise<Track[]>) => {
+      setBusy(label);
       try {
-        all.push(...(await songsByArtist(list[i], undefined, perArtist)));
+        all.push(...(await fn()));
       } catch {
         failures++;
       }
+    };
+    // Artists we have an id for are loaded together in small groups; the rest one by one.
+    const known = list.map(knownArtistId).filter((id): id is number => id !== undefined);
+    const unknown = list.filter((a) => knownArtistId(a) === undefined);
+    const groups: number[][] = [];
+    for (let i = 0; i < known.length; i += 5) groups.push(known.slice(i, i + 5));
+    await Promise.all(groups.map((ids) => attempt('Finding songs…', () => songsByArtistIds(ids, perArtist))));
+    for (const artist of unknown) {
+      await attempt(`Finding songs by ${artist}…`, () => songsByArtist(artist, undefined, perArtist));
+    }
+    for (const c of CHARTS) {
+      if (!charts.has(c.country)) continue;
+      await attempt(`Loading the ${c.name} charts…`, () => chartSongs(c.country));
+      names.push(`${c.name} charts`);
     }
     if (term.trim()) {
       setBusy(`Searching "${term.trim()}"…`);
@@ -87,6 +102,25 @@ export function QuickSource({ onBack, onReady }: { onBack: () => void; onReady: 
             emoji={p.emoji}
             title={p.name}
             subtitle={p.artists.slice(0, 3).join(', ') + '…'}
+          />
+        ))}
+      </div>
+
+      <h2 className="section-title">Top 100 charts right now</h2>
+      <div className="picks picks--grid">
+        {CHARTS.map((c) => (
+          <PickRow
+            key={c.country}
+            checked={charts.has(c.country)}
+            onChange={(v) => {
+              const next = new Set(charts);
+              if (v) next.add(c.country);
+              else next.delete(c.country);
+              setCharts(next);
+            }}
+            emoji={c.emoji}
+            title={c.name}
+            subtitle="Best-selling songs today"
           />
         ))}
       </div>

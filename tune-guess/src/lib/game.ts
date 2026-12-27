@@ -79,8 +79,13 @@ export class RoundSource {
   private resolve: (t: Track) => Promise<Track | null>;
   private lookahead: number;
 
-  constructor(pool: readonly Track[], resolve: (t: Track) => Promise<Track | null>, lookahead = 2) {
-    this.queue = shuffle(pool);
+  constructor(
+    pool: readonly Track[],
+    resolve: (t: Track) => Promise<Track | null>,
+    lookahead = 2,
+    keepOrder = false,
+  ) {
+    this.queue = keepOrder ? pool.slice() : shuffle(pool);
     this.resolve = resolve;
     this.lookahead = lookahead;
   }

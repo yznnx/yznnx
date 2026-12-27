@@ -87,8 +87,9 @@ export function BackButton({ onClick, children = 'Back' }: { onClick: () => void
 }
 
 export function Cover({ src, alt, size = 56 }: { src?: string; alt: string; size?: number }) {
-  return src ? (
-    <img className="cover" src={src} alt={alt} width={size} height={size} loading="lazy" />
+  const [failed, setFailed] = useState('');
+  return src && src !== failed ? (
+    <img className="cover" src={src} alt={alt} width={size} height={size} loading="lazy" onError={() => setFailed(src)} />
   ) : (
     <div className="cover cover--empty" style={{ width: size, height: size }} aria-hidden>
       ♪

@@ -1,7 +1,21 @@
+import { useState } from 'react';
 import type { SourceKind } from '../types';
+import { DAILY_SONGS } from '../lib/blink';
+import { currentDailyStreak, loadDaily, loadStats } from '../lib/stats';
 import { Equalizer } from './ui';
 
-export function Home({ onPick, spotifyName }: { onPick: (s: SourceKind) => void; spotifyName?: string }) {
+export function Home({
+  onPick,
+  onDaily,
+  spotifyName,
+}: {
+  onPick: (s: SourceKind) => void;
+  onDaily: () => void;
+  spotifyName?: string;
+}) {
+  const [played] = useState(() => loadDaily().results.length);
+  const [stats] = useState(loadStats);
+  const streak = currentDailyStreak(stats);
   return (
     <div className="screen home">
       <header className="hero">
@@ -9,8 +23,28 @@ export function Home({ onPick, spotifyName }: { onPick: (s: SourceKind) => void;
         <h1>
           Tune<span>Guess</span>
         </h1>
-        <p>Connect your music, hear a few seconds, guess the song. Play solo or with friends on one screen.</p>
+        <p>Can you name a song from 0.1 seconds? Play with your own music, solo or with friends on one screen.</p>
       </header>
+
+      <button className="daily" onClick={onDaily}>
+        <span className="daily__icon">🗓️</span>
+        <span className="daily__text">
+          <strong>Daily challenge</strong>
+          <small>
+            {played >= DAILY_SONGS
+              ? 'Done for today! See your result, new songs tomorrow.'
+              : played > 0
+                ? `Continue with song ${played + 1} of ${DAILY_SONGS}`
+                : `${DAILY_SONGS} songs a day, the same for everyone`}
+          </small>
+        </span>
+        {streak > 0 && (
+          <span className="daily__streak" title={`${streak} days in a row`}>
+            🔥 {streak}
+          </span>
+        )}
+        <span className="daily__go">{played >= DAILY_SONGS ? 'Result' : played > 0 ? 'Continue' : 'Play'}</span>
+      </button>
 
       <h2 className="section-title">Where is your music?</h2>
       <div className="sources">
@@ -31,9 +65,15 @@ export function Home({ onPick, spotifyName }: { onPick: (s: SourceKind) => void;
         <button className="source source--quick" onClick={() => onPick('quick')}>
           <span className="source__icon">⚡</span>
           <strong>Quick play</strong>
-          <small>No account needed: pick a genre or your favourite artists</small>
+          <small>No account needed: genres, today's charts or your favourite artists</small>
         </button>
       </div>
+
+      {stats.songs > 0 && (
+        <p className="home__stats">
+          You've guessed <b>{stats.solved}</b> of <b>{stats.songs}</b> songs in Blink · best run <b>{stats.bestStreak}</b> in a row
+        </p>
+      )}
 
       <section className="how">
         <div>

@@ -23,19 +23,19 @@ export const PACKS: Pack[] = [
     id: 'hiphop',
     emoji: '🎧',
     name: 'Hip-hop',
-    artists: ['Eminem', 'Drake', 'Kendrick Lamar', 'Travis Scott', '50 Cent', 'Snoop Dogg', 'Post Malone', 'Nicki Minaj', 'Doja Cat', 'OutKast'],
+    artists: ['Eminem', 'Drake', 'Kendrick Lamar', 'Travis Scott', 'Pharrell Williams', 'Snoop Dogg', 'Post Malone', 'Nicki Minaj', 'Doja Cat', 'OutKast'],
   },
   {
     id: '80s',
     emoji: '📼',
     name: '80s',
-    artists: ['Michael Jackson', 'Madonna', 'a-ha', 'Whitney Houston', 'Cyndi Lauper', 'Duran Duran', 'Prince', 'Tears for Fears', 'Eurythmics', 'George Michael'],
+    artists: ['Michael Jackson', 'Madonna', 'a-ha', 'Whitney Houston', 'Rick Astley', 'Duran Duran', 'Prince', 'Tears for Fears', 'Eurythmics', 'George Michael'],
   },
   {
     id: '90s',
     emoji: '💿',
     name: '90s',
-    artists: ['Spice Girls', 'Backstreet Boys', 'Britney Spears', 'Oasis', 'TLC', 'Mariah Carey', 'Ace of Base', 'Alanis Morissette', 'No Doubt', 'Green Day'],
+    artists: ['Robbie Williams', 'Backstreet Boys', 'Britney Spears', 'Oasis', 'TLC', 'Mariah Carey', 'Ace of Base', 'Alanis Morissette', 'The Cranberries', 'Green Day'],
   },
   {
     id: '2000s',
@@ -47,12 +47,20 @@ export const PACKS: Pack[] = [
     id: 'dance',
     emoji: '🪩',
     name: 'Dance & EDM',
-    artists: ['David Guetta', 'Calvin Harris', 'Avicii', 'Daft Punk', 'Martin Garrix', 'Swedish House Mafia', 'Tiësto', 'Robin Schulz', 'Kygo', 'Clean Bandit'],
+    artists: ['David Guetta', 'Calvin Harris', 'Avicii', 'Daft Punk', 'Martin Garrix', 'Major Lazer', 'Tiësto', 'deadmau5', 'Kygo', 'Clean Bandit'],
   },
   {
     id: 'deutsch',
     emoji: '🇩🇪',
     name: 'Deutsch',
-    artists: ['Peter Fox', 'Helene Fischer', 'Rammstein', 'Die Toten Hosen', 'Mark Forster', 'Herbert Grönemeyer', 'Nena', 'Cro', 'Apache 207', 'AnnenMayKantereit'],
+    artists: ['Peter Fox', 'Helene Fischer', 'Rammstein', 'Die Toten Hosen', 'Mark Forster', 'Herbert Grönemeyer', 'Cro', 'Die Ärzte', 'Sido', 'Nina Chuba', 'Kontra K', 'Wir sind Helden'],
   },
+];
+
+/** Live charts, straight from Apple. */
+export const CHARTS: { country: string; emoji: string; name: string }[] = [
+  { country: 'US', emoji: '🇺🇸', name: 'USA' },
+  { country: 'GB', emoji: '🇬🇧', name: 'UK' },
+  { country: 'DE', emoji: '🇩🇪', name: 'Germany' },
+  { country: 'FR', emoji: '🇫🇷', name: 'France' },
 ];
