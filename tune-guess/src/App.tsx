@@ -5,6 +5,7 @@ import { PreviewEngine } from './lib/audio';
 import { findPreview } from './lib/itunes';
 import * as spotify from './lib/spotify';
 import { AppleMusicEngine } from './lib/appleMusic';
+import { recordSong } from './lib/stats';
 import { loadPlayers, loadSettings, savePlayers, saveSettings } from './lib/storage';
 import { Home } from './components/Home';
 import { SpotifySource } from './components/SpotifySource';
@@ -12,10 +13,13 @@ import { AppleSource } from './components/AppleSource';
 import { QuickSource } from './components/QuickSource';
 import { Setup, type EngineStatus } from './components/Setup';
 import { Game } from './components/Game';
+import { Blink } from './components/Blink';
+import { Daily } from './components/Daily';
 import { Results } from './components/Results';
 
 type Screen =
   | { name: 'home' }
+  | { name: 'daily' }
   | { name: 'source'; kind: SourceKind }
   | { name: 'setup' }
   | { name: 'game'; id: number }
@@ -100,9 +104,11 @@ export default function App() {
   }
 
   function startGame() {
-    const e = engineRef.current?.engine;
-    if (!e) return;
-    e.unlock();
+    if (settings.mode !== 'blink') {
+      const e = engineRef.current?.engine;
+      if (!e) return;
+      e.unlock();
+    }
     gameId.current++;
     setScreen({ name: 'game', id: gameId.current });
   }
@@ -118,7 +124,21 @@ export default function App() {
       </div>
 
       {screen.name === 'home' && (
-        <Home onPick={(kind) => setScreen({ name: 'source', kind })} spotifyName={spotifyName} />
+        <Home
+          onPick={(kind) => setScreen({ name: 'source', kind })}
+          onDaily={() => setScreen({ name: 'daily' })}
+          spotifyName={spotifyName}
+        />
+      )}
+
+      {screen.name === 'daily' && (
+        <Daily
+          onClose={() => setScreen({ name: 'home' })}
+          onMore={() => {
+            setSettings({ ...settings, mode: 'blink' });
+            setScreen({ name: 'source', kind: 'quick' });
+          }}
+        />
       )}
 
       {screen.name === 'source' && screen.kind === 'spotify' && (
@@ -156,7 +176,21 @@ export default function App() {
         />
       )}
 
-      {screen.name === 'game' && selection && engineRef.current && (
+      {screen.name === 'game' && selection && settings.mode === 'blink' && (
+        <Blink
+          key={screen.id}
+          players={players}
+          level={settings.level}
+          total={Math.min(settings.songs, selection.pool.length)}
+          pool={selection.pool}
+          resolve={findPreview}
+          onSong={(result) => players.length === 1 && recordSong(result)}
+          onFinish={(results, scores) => setScreen({ name: 'results', results, scores })}
+          onQuit={() => setScreen({ name: 'setup' })}
+        />
+      )}
+
+      {screen.name === 'game' && selection && settings.mode !== 'blink' && engineRef.current && (
         <Game
           key={screen.id}
           players={players}

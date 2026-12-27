@@ -20,7 +20,10 @@ export interface Track {
   link?: string;
 }
 
-export type GameMode = 'choice' | 'type' | 'party';
+export type GameMode = 'blink' | 'choice' | 'type' | 'party';
+
+/** Outcome of one try in Blink mode. `artist` = wrong song, but the right artist. */
+export type Mark = 'skip' | 'wrong' | 'artist' | 'right';
 export type StartAt = 'start' | 'random';
 
 export interface GameSettings {
@@ -29,6 +32,8 @@ export interface GameSettings {
   songs: number;
   clipSeconds: number;
   startAt: StartAt;
+  /** Blink mode: how short the first clip is. */
+  level: 'easy' | 'normal' | 'hard';
 }
 
 export interface Player {
@@ -45,6 +50,9 @@ export interface RoundResult {
   points: Record<string, number>;
   /** Short description of what happened, e.g. "Correct in 3.2s". */
   note?: string;
+  /** Blink mode: every try in order, and the number of hints used. */
+  marks?: Mark[];
+  hints?: number;
 }
 
 /** How songs are played during the game. */

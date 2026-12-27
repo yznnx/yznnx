@@ -1,11 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import type { GameMode, GameSettings, MusicSelection, Player } from '../types';
+import { LADDERS } from '../lib/blink';
 import { newPlayer } from '../lib/storage';
 import { BackButton, ErrorBox, Spinner } from './ui';
 
 export type EngineStatus = { state: 'loading' } | { state: 'ready'; label: string } | { state: 'error'; message: string };
 
 const MODES: { value: GameMode; emoji: string; title: string; text: string }[] = [
+  { value: 'blink', emoji: '⏱️', title: 'Blink', text: 'Hear a split second. Every miss unlocks a longer piece and passes the song on.' },
   { value: 'choice', emoji: '🔢', title: 'Multiple choice', text: 'Pick the right song out of 4. Players take turns.' },
   { value: 'type', emoji: '⌨️', title: 'Type it', text: 'Type the title (and artist for bonus). Small typos are OK.' },
   { value: 'party', emoji: '🎉', title: 'Party', text: 'Everyone shouts their guess, the host taps who got it right.' },
@@ -33,7 +35,8 @@ export function Setup({
   onStart: () => void;
 }) {
   const [newName, setNewName] = useState('');
-  const turnBased = settings.mode !== 'party';
+  const blink = settings.mode === 'blink';
+  const turnBased = settings.mode === 'choice' || settings.mode === 'type';
   const totalSongs = turnBased ? settings.songs * players.length : settings.songs;
   const poolSize = selection.pool.length;
 
@@ -123,6 +126,18 @@ export function Setup({
             onChange={(songs) => setSettings({ ...settings, songs })}
           />
         </div>
+        {blink && (
+          <div className="option">
+            <span>First clip</span>
+            <Segmented
+              value={settings.level}
+              values={['hard', 'normal', 'easy'] as const}
+              format={(v) => `${LADDERS[v][0]}s · ${v}`}
+              onChange={(level) => setSettings({ ...settings, level })}
+            />
+          </div>
+        )}
+        {!blink && (<>
         <div className="option">
           <span>Listening time</span>
           <Segmented
@@ -141,6 +156,7 @@ export function Setup({
             onChange={(startAt) => setSettings({ ...settings, startAt })}
           />
         </div>
+        </>)}
       </div>
 
       {totalSongs > poolSize && (
@@ -150,7 +166,7 @@ export function Setup({
         </p>
       )}
 
-      {engine.state === 'error' && (
+      {!blink && engine.state === 'error' && (
         <ErrorBox>
           {engine.message}
           {selection.playback !== 'previews' && (
@@ -164,18 +180,22 @@ export function Setup({
       )}
 
       <div className="footer-bar">
-        {engine.state === 'loading' ? (
+        {!blink && engine.state === 'loading' ? (
           <Spinner label="Getting the music player ready…" />
         ) : (
           <button
             className="btn btn--primary btn--big"
-            disabled={engine.state !== 'ready' || players.some((p) => !p.name.trim())}
+            disabled={(!blink && engine.state !== 'ready') || players.some((p) => !p.name.trim())}
             onClick={onStart}
           >
             ▶ Start game
           </button>
         )}
-        {engine.state === 'ready' && <small className="muted">Playing via {engine.label}</small>}
+        {blink ? (
+          <small className="muted">Plays exact clips from 30-second previews</small>
+        ) : (
+          engine.state === 'ready' && <small className="muted">Playing via {engine.label}</small>
+        )}
       </div>
     </div>
   );

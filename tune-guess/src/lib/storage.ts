@@ -3,10 +3,11 @@ import type { GameSettings, Player } from '../types';
 export const COLORS = ['#ff4d8d', '#3dd6ff', '#ffc53d', '#7cff6b', '#b98cff', '#ff8a3d', '#4dffd2', '#ff5e5e'];
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  mode: 'choice',
+  mode: 'blink',
   songs: 10,
   clipSeconds: 15,
   startAt: 'random',
+  level: 'hard',
 };
 
 function read<T>(key: string, fallback: T): T {
